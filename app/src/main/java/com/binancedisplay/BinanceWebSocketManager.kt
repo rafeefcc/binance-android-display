@@ -2,12 +2,14 @@ package com.binancedisplay
 
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import okhttp3.*
 import com.google.gson.JsonParser
 import java.util.concurrent.TimeUnit
 
 class BinanceWebSocketManager(
     private val onTick: (symbol: String, price: Double, change24h: Double) -> Unit,
+    private val onKline1h: (symbol: String, change1h: Double) -> Unit,
     private val onAlarm: (symbol: String, changePct: Double, elapsedMinutes: Long, currentPrice: Double) -> Unit,
     private val onDisconnect: (() -> Unit)? = null
 ) {
@@ -31,30 +33,56 @@ class BinanceWebSocketManager(
         webSocket?.close(1000, null)
         if (symbols.isEmpty()) return
 
-        val streams = symbols.joinToString("/") { "${it.lowercase()}@miniTicker" }
+        val streams = symbols.joinToString("/") { s ->
+            "${s.lowercase()}@miniTicker/${s.lowercase()}@kline_1h"
+        }
         val url = "wss://stream.binance.com:9443/stream?streams=$streams"
         val request = Request.Builder().url(url).build()
 
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 reconnectAttempt = 0
+                Log.d("WSManager", "Connected: $url")
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try {
                     val json = JsonParser.parseString(text).asJsonObject
-                    val data = json.getAsJsonObject("data") ?: return
+                    val data = json.getAsJsonObject("data") ?: run {
+                        Log.w("WSManager", "No 'data' field: ${text.take(120)}")
+                        return
+                    }
+                    val eventType = data.get("e")?.asString ?: run {
+                        Log.w("WSManager", "No 'e' field in data: ${text.take(120)}")
+                        return
+                    }
                     val symbol = data.get("s").asString
-                    val price = data.get("c").asDouble
-                    val open24h = data.get("o").asDouble
-                    val change24h = if (open24h > 0) (price - open24h) / open24h * 100.0 else 0.0
 
-                    mainHandler.post { onTick(symbol, price, change24h) }
-                    checkPriceSpike(symbol, price)
-                } catch (_: Exception) {}
+                    when (eventType) {
+                        "24hrMiniTicker" -> {
+                            val price = data.get("c").asDouble
+                            val open24h = data.get("o").asDouble
+                            val change24h = if (open24h > 0) (price - open24h) / open24h * 100.0 else 0.0
+                            Log.d("WSManager", "Tick $symbol price=$price")
+                            mainHandler.post { onTick(symbol, price, change24h) }
+                            checkPriceSpike(symbol, price)
+                        }
+                        "kline" -> {
+                            val k = data.getAsJsonObject("k") ?: return
+                            val open = k.get("o").asDouble
+                            val close = k.get("c").asDouble
+                            val change1h = if (open > 0) (close - open) / open * 100.0 else 0.0
+                            mainHandler.post { onKline1h(symbol, change1h) }
+                        }
+                        else -> Log.w("WSManager", "Unknown event: $eventType")
+                    }
+                } catch (e: Exception) {
+                    Log.e("WSManager", "Parse error: ${e.message} | ${text.take(120)}")
+                }
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                Log.e("WSManager", "Failure: ${t.message}")
                 mainHandler.post { onDisconnect?.invoke() }
                 val delay = minOf(3000L * (1 shl reconnectAttempt), 30_000L)
                 reconnectAttempt = (reconnectAttempt + 1).coerceAtMost(5)

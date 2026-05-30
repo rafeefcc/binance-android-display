@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
@@ -39,6 +40,10 @@ class CoinFragment : Fragment() {
     private lateinit var etQuantity: EditText
     private lateinit var btnBuyTp: Button
     private lateinit var btnSellSl: Button
+    private lateinit var btnBuyAll: Button
+    private lateinit var btnSellAll: Button
+    private lateinit var tvAllocation: TextView
+    private lateinit var pbAllocation: ProgressBar
 
     private var lastPrice = -1.0
 
@@ -64,11 +69,17 @@ class CoinFragment : Fragment() {
         etQuantity = view.findViewById(R.id.etQuantity)
         btnBuyTp = view.findViewById(R.id.btnBuyTp)
         btnSellSl = view.findViewById(R.id.btnSellSl)
+        btnBuyAll = view.findViewById(R.id.btnBuyAll)
+        btnSellAll = view.findViewById(R.id.btnSellAll)
+        tvAllocation = view.findViewById(R.id.tvAllocation)
+        pbAllocation = view.findViewById(R.id.pbAllocation)
 
         tvSymbol.text = symbol.replace("USDT", "/USDT")
 
         btnBuyTp.setOnClickListener { placeOrder(isTp = true) }
         btnSellSl.setOnClickListener { placeOrder(isTp = false) }
+        btnBuyAll.setOnClickListener { placeMarketOrder(isBuy = true) }
+        btnSellAll.setOnClickListener { placeMarketOrder(isBuy = false) }
 
         return view
     }
@@ -99,6 +110,15 @@ class CoinFragment : Fragment() {
         val c24h = data.change24h
         tvChange24h.text = "24H ${formatChange(c24h)}"
         tvChange24h.setTextColor(if (c24h >= 0) Color.parseColor("#00E676") else Color.parseColor("#FF1744"))
+
+        // Allocation %: coin value / total portfolio
+        val price = data.price
+        val asset = symbol.removeSuffix("USDT")
+        val coinValue = activity.getBalance(asset) * price
+        val totalValue = activity.getPortfolioValue()
+        val pct = if (totalValue > 0 && price > 0) (coinValue / totalValue * 100.0).coerceIn(0.0, 100.0) else 0.0
+        tvAllocation.text = "${"%.1f".format(pct)}% of portfolio"
+        pbAllocation.progress = (pct * 10).toInt()
     }
 
     private fun formatPrice(price: Double): String = when {
@@ -168,6 +188,77 @@ class CoinFragment : Fragment() {
             } else {
                 flashFragment(success = false)
                 Toast.makeText(context, "Error: ${result.second}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun placeMarketOrder(isBuy: Boolean) {
+        val activity = activity as? MainActivity ?: return
+        if (!activity.isReady) {
+            Toast.makeText(context, "VPN connecting — please wait", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val asset = symbol.removeSuffix("USDT")
+        val price = activity.getCoinData(symbol).price
+        if (price <= 0) {
+            Toast.makeText(context, "No price data yet", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (isBuy) {
+            val usdtBalance = activity.getBalance("USDT")
+            if (usdtBalance <= 0) {
+                Toast.makeText(context, "No USDT balance", Toast.LENGTH_SHORT).show()
+                return
+            }
+            btnBuyAll.isEnabled = false
+            btnSellAll.isEnabled = false
+            scope.launch {
+                val result = activity.apiService.placeMarketOrder(
+                    symbol = symbol,
+                    side = "BUY",
+                    quoteOrderQty = usdtBalance,
+                    marketPrice = price
+                )
+                btnBuyAll.isEnabled = true
+                btnSellAll.isEnabled = true
+                if (result.success) {
+                    activity.adjustBalance("USDT", -result.quoteQty)
+                    activity.adjustBalance(asset, +result.executedQty)
+                    flashFragment(success = true)
+                    Toast.makeText(context, "Bought ${"%.4f".format(result.executedQty)} $asset", Toast.LENGTH_SHORT).show()
+                } else {
+                    flashFragment(success = false)
+                    Toast.makeText(context, "Error: ${result.msg}", Toast.LENGTH_LONG).show()
+                }
+            }
+        } else {
+            val assetBalance = activity.getBalance(asset)
+            if (assetBalance <= 0) {
+                Toast.makeText(context, "No $asset balance", Toast.LENGTH_SHORT).show()
+                return
+            }
+            btnBuyAll.isEnabled = false
+            btnSellAll.isEnabled = false
+            scope.launch {
+                val result = activity.apiService.placeMarketOrder(
+                    symbol = symbol,
+                    side = "SELL",
+                    quantity = assetBalance,
+                    marketPrice = price
+                )
+                btnBuyAll.isEnabled = true
+                btnSellAll.isEnabled = true
+                if (result.success) {
+                    activity.adjustBalance(asset, -result.executedQty)
+                    activity.adjustBalance("USDT", +result.quoteQty)
+                    flashFragment(success = true)
+                    Toast.makeText(context, "Sold ${"%.4f".format(result.executedQty)} $asset", Toast.LENGTH_SHORT).show()
+                } else {
+                    flashFragment(success = false)
+                    Toast.makeText(context, "Error: ${result.msg}", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }

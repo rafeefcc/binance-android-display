@@ -48,6 +48,8 @@ class MainActivity : AppCompatActivity() {
     private val timeFormat = SimpleDateFormat("hh:mm:ss a", Locale.getDefault())
 
     private val portfolioHistory = ArrayDeque<Pair<Long, Double>>()
+    // Live balances fed by outboundAccountPosition user stream events
+    private val balanceMap = mutableMapOf<String, Double>()
 
     private val clockTick = object : Runnable {
         override fun run() {
@@ -116,6 +118,10 @@ class MainActivity : AppCompatActivity() {
                 val data = coinDataMap.getOrPut(symbol) { CoinData(symbol) }
                 data.price = price
                 data.change24h = change24h
+                recomputePortfolio()
+            },
+            onKline1h = { symbol, change1h ->
+                coinDataMap.getOrPut(symbol) { CoinData(symbol) }.change1h = change1h
             },
             onAlarm = { symbol, changePct, elapsedMinutes, price ->
                 triggerAlarm(symbol, changePct, elapsedMinutes, price)
@@ -126,11 +132,19 @@ class MainActivity : AppCompatActivity() {
         )
         wsManager.connect(symbols)
 
-        // 5. Authenticated user data stream
+        // 5. Seed balance map from REST (one-time), then kept live via user stream
+        seedBalances()
+
+        // 6. Authenticated user data stream — balance updates arrive via outboundAccountPosition
         userStream = UserDataStreamManager(apiService.apiKey, BuildConfig.BINANCE_SECRET_KEY)
+        userStream.onBalanceUpdate = { asset, free, _ ->
+            runOnUiThread {
+                balanceMap[asset] = free
+                recomputePortfolio()
+            }
+        }
         userStream.connect()
 
-        // 6. Start all polling loops
         isReady = true
         startPolling()
     }
@@ -260,31 +274,32 @@ class MainActivity : AppCompatActivity() {
 
     private fun fmtPct(pct: Double) = "${if (pct >= 0) "+" else ""}${"%.2f".format(pct)}%"
 
+    /** One-time REST fetch to seed balanceMap before user stream is ready. */
+    private suspend fun seedBalances() {
+        apiService.getBalances().forEach { (asset, amount) -> balanceMap[asset] = amount }
+    }
+
+    /** Recomputes total portfolio value using live balances × live prices (all from WSS). */
+    private fun recomputePortfolio() {
+        if (balanceMap.isEmpty()) return
+        var total = balanceMap["USDT"] ?: 0.0
+        for ((asset, amount) in balanceMap) {
+            if (asset == "USDT" || amount <= 0) continue
+            val price = coinDataMap["${asset}USDT"]?.price
+                ?: coinDataMap["${asset}BTC"]?.price?.let { it * (coinDataMap["BTCUSDT"]?.price ?: 0.0) }
+                ?: continue
+            total += amount * price
+        }
+        if (total > 0) {
+            recordPortfolioSnapshot(total)
+            updatePortfolioDisplay(total)
+        }
+    }
+
     // ── Polling loops ──────────────────────────────────────────────────────
 
     private fun startPolling() {
-        // Portfolio balance — every 30s
-        scope.launch {
-            while (isActive) {
-                val balance = apiService.getTotalUsdtValue()
-                if (balance > 0) {
-                    recordPortfolioSnapshot(balance)
-                    updatePortfolioDisplay(balance)
-                }
-                delay(30_000)
-            }
-        }
-        // 1h kline change — every 60s
-        scope.launch {
-            while (isActive) {
-                for (sym in symbols) {
-                    coinDataMap.getOrPut(sym) { CoinData(sym) }.change1h =
-                        apiService.get1hChange(sym)
-                }
-                delay(60_000)
-            }
-        }
-        // Public IP + tunnel health — every 90s
+        // Tunnel health + public IP — every 90s (cannot replace with WSS)
         scope.launch {
             while (isActive) {
                 delay(90_000)
@@ -328,6 +343,26 @@ class MainActivity : AppCompatActivity() {
     // ── Public accessors for fragments ─────────────────────────────────────
 
     fun getCoinData(symbol: String): CoinData = coinDataMap.getOrPut(symbol) { CoinData(symbol) }
+
+    fun getBalance(asset: String): Double = balanceMap[asset] ?: 0.0
+
+    fun adjustBalance(asset: String, delta: Double) {
+        balanceMap[asset] = ((balanceMap[asset] ?: 0.0) + delta).coerceAtLeast(0.0)
+        recomputePortfolio()
+    }
+
+    fun getPortfolioValue(): Double {
+        if (balanceMap.isEmpty()) return 0.0
+        var total = balanceMap["USDT"] ?: 0.0
+        for ((asset, amount) in balanceMap) {
+            if (asset == "USDT" || amount <= 0) continue
+            val price = coinDataMap["${asset}USDT"]?.price
+                ?: coinDataMap["${asset}BTC"]?.price?.let { it * (coinDataMap["BTCUSDT"]?.price ?: 0.0) }
+                ?: continue
+            total += amount * price
+        }
+        return total
+    }
 
     // ── Lifecycle ──────────────────────────────────────────────────────────
 

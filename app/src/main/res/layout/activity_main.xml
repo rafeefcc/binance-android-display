@@ -7,83 +7,76 @@
     android:orientation="vertical"
     android:background="@color/black">
 
-    <!-- Header bar -->
+    <!-- Compact single-row header optimised for landscape -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:background="@color/surface"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingTop="5dp"
-        android:paddingBottom="5dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp"
         android:gravity="center_vertical">
 
-
-        <!-- Portfolio value + changes -->
-        <LinearLayout
-            android:layout_width="0dp"
+        <!-- Portfolio value -->
+        <TextView
+            android:id="@+id/tvPortfolio"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:text="PORTFOLIO  -.-- USDT"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:fontFamily="monospace" />
 
-            <TextView
-                android:id="@+id/tvPortfolio"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="PORTFOLIO  -.-- USDT"
-                android:textColor="@color/white"
-                android:textSize="19sp"
-                android:fontFamily="monospace" />
+        <!-- 1H change -->
+        <TextView
+            android:id="@+id/tvPortfolio1h"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="  1H: --"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:fontFamily="monospace" />
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
+        <!-- 30D change -->
+        <TextView
+            android:id="@+id/tvPortfolio1m"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="  30D: --"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:fontFamily="monospace" />
 
-                <TextView
-                    android:id="@+id/tvPortfolio1h"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="1H: --"
-                    android:textColor="@color/white"
-                    android:textSize="13sp"
-                    android:fontFamily="monospace"
-                    android:paddingEnd="16dp" />
+        <!-- Spacer -->
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
-                <TextView
-                    android:id="@+id/tvPortfolio1m"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="30D: --"
-                    android:textColor="@color/white"
-                    android:textSize="13sp"
-                    android:fontFamily="monospace" />
-
-            </LinearLayout>
-
-        </LinearLayout>
-
+        <!-- Page indicator -->
         <TextView
             android:id="@+id/tvPageIndicator"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="1/1"
             android:textColor="@color/yellow"
-            android:textSize="18sp"
+            android:textSize="14sp"
             android:fontFamily="monospace"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp" />
+            android:paddingEnd="14dp" />
 
+        <!-- Clock -->
         <TextView
             android:id="@+id/tvClock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="00:00:00"
+            android:text="00:00:00 AM"
             android:textColor="@color/white"
-            android:textSize="18sp"
+            android:textSize="14sp"
             android:fontFamily="monospace" />
 
+        <!-- VPN / IP status -->
         <TextView
             android:id="@+id/tvPublicIp"
             android:layout_width="wrap_content"
@@ -92,22 +85,23 @@
             android:textColor="#FF1744"
             android:textSize="12sp"
             android:fontFamily="monospace"
-            android:paddingStart="10dp" />
+            android:paddingStart="12dp" />
 
+        <!-- Settings gear -->
         <TextView
             android:id="@+id/tvSettingsBtn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="  ⚙"
             android:textColor="@color/yellow"
-            android:textSize="22sp"
+            android:textSize="18sp"
             android:paddingStart="8dp"
             android:clickable="true"
             android:focusable="true" />
 
     </LinearLayout>
 
-    <!-- Coin swipe area -->
+    <!-- Coin swipe area fills remaining height -->
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/viewPager"
         android:layout_width="match_parent"

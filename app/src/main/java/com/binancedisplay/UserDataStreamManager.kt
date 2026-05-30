@@ -47,20 +47,25 @@ class UserDataStreamManager(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                Log.d("UserStream", "RAW: ${text.take(300)}")
                 try {
                     val json = JsonParser.parseString(text).asJsonObject
-                    // Check for subscription result
-                    if (json.has("result")) {
+                    // Subscription ACK: has "result" but no "e"
+                    if (json.has("result") && !json.has("e")) {
                         Log.d("UserStream", "Subscribe ack: ${json.get("result")}")
                         return
                     }
-                    // Stream events arrive under "result" or top-level "e"
-                    val event = json.get("e")?.asString
-                        ?: json.getAsJsonObject("result")?.get("e")?.asString
-                        ?: return
+                    // Stream events have top-level "e"; also check inside "result" wrapper
+                    val eventJson = if (json.has("e")) json
+                        else json.getAsJsonObject("result") ?: run {
+                            Log.w("UserStream", "No event found in: ${text.take(120)}")
+                            return
+                        }
+                    val event = eventJson.get("e")?.asString ?: return
+                    Log.d("UserStream", "Event: $event")
                     when (event) {
-                        "outboundAccountPosition" -> handleBalances(json)
-                        "executionReport" -> handleOrder(json)
+                        "outboundAccountPosition" -> handleBalances(eventJson)
+                        "executionReport" -> handleOrder(eventJson)
                         "balanceUpdate" -> { /* delta update — ignored, full account refresh handles this */ }
                     }
                 } catch (e: Exception) {
@@ -92,11 +97,11 @@ class UserDataStreamManager(
         val arr = json.getAsJsonArray("B") ?: return
         for (b in arr) {
             val obj = b.asJsonObject
-            onBalanceUpdate?.invoke(
-                obj.get("a").asString,
-                obj.get("f").asDouble,
-                obj.get("l").asDouble
-            )
+            val asset = obj.get("a").asString
+            val free = obj.get("f").asDouble
+            val locked = obj.get("l").asDouble
+            Log.d("UserStream", "Balance update: $asset free=$free locked=$locked")
+            onBalanceUpdate?.invoke(asset, free, locked)
         }
     }
 

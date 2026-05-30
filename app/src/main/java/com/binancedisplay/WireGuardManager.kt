@@ -28,10 +28,10 @@ object WireGuardManager {
         withContext(Dispatchers.IO) {
             repeat(retries) { attempt ->
                 try {
-                    val resp = client.newCall(
+                    val ok = client.newCall(
                         Request.Builder().url("https://api.binance.com/api/v3/ping").build()
-                    ).execute()
-                    if (resp.isSuccessful) return@withContext true
+                    ).execute().use { it.isSuccessful }
+                    if (ok) return@withContext true
                 } catch (_: Exception) {}
                 if (attempt < retries - 1) kotlinx.coroutines.delay(delayMs)
             }
