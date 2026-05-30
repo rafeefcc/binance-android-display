@@ -1,0 +1,19 @@
+# Local credentials — never commit
+local.properties
+
+# Build outputs
+.gradle/
+build/
+app/build/
+
+# Android Studio
+*.iml
+.idea/
+*.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Keystore files
+*.jks
+*.keystore

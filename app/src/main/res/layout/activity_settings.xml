@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="32dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="SETTINGS"
+            android:textColor="@color/yellow"
+            android:textSize="32sp"
+            android:fontFamily="monospace"
+            android:textStyle="bold"
+            android:paddingBottom="24dp" />
+
+        <!-- Binance section -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="BINANCE API"
+            android:textColor="@color/green"
+            android:textSize="20sp"
+            android:fontFamily="monospace"
+            android:paddingBottom="8dp" />
+
+        <EditText
+            android:id="@+id/etApiKey"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="API Key"
+            android:textColor="@color/white"
+            android:textColorHint="@color/hint_white"
+            android:textSize="18sp"
+            android:fontFamily="monospace"
+            android:background="@drawable/input_border_green"
+            android:inputType="textVisiblePassword"
+            android:layout_marginBottom="12dp" />
+
+        <EditText
+            android:id="@+id/etSecretKey"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Secret Key"
+            android:textColor="@color/white"
+            android:textColorHint="@color/hint_white"
+            android:textSize="18sp"
+            android:fontFamily="monospace"
+            android:background="@drawable/input_border_green"
+            android:inputType="textPassword"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Telegram section -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="TELEGRAM ALERTS"
+            android:textColor="@color/yellow"
+            android:textSize="20sp"
+            android:fontFamily="monospace"
+            android:paddingBottom="8dp" />
+
+        <EditText
+            android:id="@+id/etTelegramToken"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Bot Token (1234567890:ABC...)"
+            android:textColor="@color/white"
+            android:textColorHint="@color/hint_white"
+            android:textSize="18sp"
+            android:fontFamily="monospace"
+            android:background="@drawable/input_border_white"
+            android:inputType="textVisiblePassword"
+            android:layout_marginBottom="12dp" />
+
+        <EditText
+            android:id="@+id/etTelegramChatId"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Chat ID (e.g. -100123456789)"
+            android:textColor="@color/white"
+            android:textColorHint="@color/hint_white"
+            android:textSize="18sp"
+            android:fontFamily="monospace"
+            android:background="@drawable/input_border_white"
+            android:inputType="textVisiblePassword"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Coins section -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="COIN PAIRS  (comma-separated)"
+            android:textColor="@color/white"
+            android:textSize="20sp"
+            android:fontFamily="monospace"
+            android:paddingBottom="8dp" />
+
+        <EditText
+            android:id="@+id/etSymbols"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="BTCUSDT,ETHUSDT,BNBUSDT"
+            android:textColor="@color/white"
+            android:textColorHint="@color/hint_white"
+            android:textSize="18sp"
+            android:fontFamily="monospace"
+            android:background="@drawable/input_border_white"
+            android:inputType="text"
+            android:layout_marginBottom="32dp" />
+
+        <Button
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="SAVE &amp; CLOSE"
+            android:textColor="@color/black"
+            android:backgroundTint="@color/yellow"
+            android:textSize="24sp"
+            android:fontFamily="monospace"
+            android:textStyle="bold"
+            android:paddingTop="16dp"
+            android:paddingBottom="16dp" />
+
+    </LinearLayout>
+
+</ScrollView>

@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+def localProps = new Properties()
+localProps.load(rootProject.file("local.properties").newDataInputStream())
+
+android {
+    namespace 'com.binancedisplay'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.binancedisplay"
+        minSdk 21
+        targetSdk 34
+        versionCode 2
+        versionName "1.1"
+
+        buildConfigField "String", "BINANCE_API_KEY",
+            "\"${localProps.getProperty('BINANCE_API_KEY', '')}\""
+        buildConfigField "String", "BINANCE_SECRET_KEY",
+            "\"${localProps.getProperty('BINANCE_SECRET_KEY', '')}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'androidx.viewpager2:viewpager2:1.0.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+}
